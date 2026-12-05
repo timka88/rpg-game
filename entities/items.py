@@ -72,9 +72,16 @@ class Weapon(BreakableItem, ABC):
         return super().__new__(cls)
     
     @abstractmethod
-    def attack(self, target: Character):
-        '''атакует цель, наносит ей урон и возвращает его'''
-        pass
+    def attack(self, target: Character, k: float = 1, magic_k: float = 0):
+        '''наносит цели урон amount * k + amount * magic_k;
+        если итог отрицательный (вредная магия) — цель лечится на эту величину'''
+        damage = self.amount_of_damage * k + self.amount_of_damage * magic_k
+        if damage >= 0:
+            target.take_damage(damage)
+            print(f'Нанесено {damage} урона')
+        else:
+            target.heal(-damage)
+            print(f'Магия обернулась против героя: цель вылечена на {-damage}')
 
 class Sword(Weapon):
     '''меч: средний урон, средняя прочность'''
@@ -82,11 +89,11 @@ class Sword(Weapon):
     def __init__(self, amount_of_damage: float = 15, wear_lvl: float = 100, wear_lvl_max: float = 100):
         super().__init__(amount_of_damage, wear_lvl, wear_lvl_max)
 
-    def attack(self, target: Character):
-        '''бьёт цель мечом, тратит 5 ед. прочности, наносит и возвращает урон'''
+    def attack(self, target: Character, k: float = 1, magic_k: float = 0):
+        '''бьёт цель мечом, тратит 5 ед. прочности, наносит урон'''
         self.lose_wear_lvl(min(5, self.wear_lvl))
         print('Взмах мечом!')
-        target.take_damage(self.amount_of_damage)
+        super().attack(target, k, magic_k)
 
 class Spear(Weapon):
     '''копьё: высокий урон, но быстро изнашивается'''
@@ -94,11 +101,11 @@ class Spear(Weapon):
     def __init__(self, amount_of_damage: float = 20, wear_lvl: float = 70, wear_lvl_max: float = 70):
         super().__init__(amount_of_damage, wear_lvl, wear_lvl_max)
 
-    def attack(self, target: Character):
-        '''колет цель копьём, тратит 7 ед. прочности, наносит'''
+    def attack(self, target: Character, k: float = 1, magic_k: float = 0):
+        '''колет цель копьём, тратит 7 ед. прочности, наносит урон'''
         self.lose_wear_lvl(min(7, self.wear_lvl))
         print('Выпад копьём!')
-        target.take_damage(self.amount_of_damage)
+        super().attack(target, k, magic_k)
 
 class Bow(Weapon):
     '''лук: дальний бой, тратит стрелы'''
@@ -107,14 +114,14 @@ class Bow(Weapon):
         super().__init__(amount_of_damage, wear_lvl, wear_lvl_max)
         self.arrows = arrows
 
-    def attack(self, target: Character):
+    def attack(self, target: Character, k: float = 1, magic_k: float = 0):
         '''стреляет в цель из лука: тратит одну стрелу и 3 ед. прочности, наносит урон'''
         if self.arrows <= 0:
             raise TargetError
         self.arrows -= 1
         self.lose_wear_lvl(min(3, self.wear_lvl))
         print('Выстрел из лука!')
-        target.take_damage(self.amount_of_damage)
+        super().attack(target, k, magic_k)
 
 class Armour(BreakableItem, ABC):
 

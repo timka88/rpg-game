@@ -3,7 +3,8 @@ from __future__ import annotations
 from abc import (ABC, abstractmethod)
 from core.exceptions import (LoseException, TargetError, NegativeValueError, OverflowLimitError, ChoiceError)
 from mechanics.inventory import Storage
-from entities.items import Armour
+from entities.items import Armour, Weapon
+from mechanics.magic import MagicDamageItems
 
 DAMAGE = 0
 
@@ -49,10 +50,11 @@ class Hero(Character, ABC):
     '''Персонаж игрока. Его смерть означает поражение'''
 
     def __init__(self, hp: float, hp_max: float, mana: float):
-        '''Создаёт героя с пустым инвентарём и без выбранной брони'''
+        '''Создаёт героя с пустым инвентарём, без выбранной брони и оружия'''
         super().__init__(hp, hp_max, mana)
         self.inventory = Storage()
         self.armour = None
+        self.weapon = None
 
     def choose_armour(self, armour: Armour):
         '''Выбирает броню из инвентаря'''
@@ -65,6 +67,34 @@ class Hero(Character, ABC):
         if self.inventory.has_item(self.armour) and not self.armour.is_broken:
             return self.armour
         return None
+
+    def choose_weapon(self, weapon: Weapon):
+        '''Выбирает оружие из инвентаря'''
+        if not isinstance(weapon, Weapon) or not self.inventory.has_item(weapon):
+            raise ChoiceError
+        self.weapon = weapon
+
+    def _active_weapon(self):
+        '''Выбранное оружие, если оно лежит в инвентаре и целое'''
+        weapon = self.weapon
+        if self.inventory.has_item(weapon) and not weapon.is_broken:
+            return weapon
+        return None
+
+    def _magic_k(self):
+        '''Сумма magic_k всех магических предметов в инвентаре'''
+        magic_k = 0
+        for item in self.inventory._list_items:
+            if isinstance(item, MagicDamageItems):
+                magic_k += item.get_magic_k()
+        return magic_k
+
+    def _strike(self, target: Character, k: float = 1):
+        '''Бьёт цель активным оружием с учётом магии; без оружия — ChoiceError'''
+        weapon = self._active_weapon()
+        if weapon is None:
+            raise ChoiceError
+        weapon.attack(target, k, self._magic_k())
 
     def take_damage(self, amount_of_damage: float):
         '''Получает урон (в том числе и через броню), если здоровье кончилось, выбрасывает LoseException'''
@@ -108,9 +138,9 @@ class Knight(Hero):
     '''Рыцарь — базовый герой ближнего боя'''
 
     def attack(self, target: Character):
-        '''Наносит цели обычный урон'''
-        target.take_damage(DAMAGE)
-        print(f'Рыцарь нанес {DAMAGE} урона!')
+        '''Бьёт цель выбранным оружием'''
+        print('Рыцарь атакует!')
+        self._strike(target)
 
     def make_sound(self):
         '''Боевой клич рыцаря'''
@@ -121,26 +151,26 @@ class FlyingKnight(Hero):
     '''Летающий рыцарь — герой с дополнительной атакой с воздуха'''
 
     def attack(self, target: Character):
-        '''Наносит цели обычный урон'''
-        target.take_damage(DAMAGE)
-        print(f'Рыцарь влетел на {DAMAGE} урона!')
+        '''Бьёт цель выбранным оружием'''
+        print('Рыцарь влетает в бой!')
+        self._strike(target)
 
     def make_sound(self):
         '''Звук полёта'''
         print('вшшшшш')
 
     def attack_by_flight(self, target: Character):
-        '''Особая атака с воздуха: наносит цели полуторный урон (DAMAGE * 1.5)'''
-        target.take_damage(DAMAGE*1.5)
-        print(f'Рыцарь нанес эпическую атаку на {DAMAGE} урона')
+        '''Особая атака с воздуха: бьёт выбранным оружием с полуторным уроном'''
+        print('Рыцарь наносит эпическую атаку с воздуха!')
+        self._strike(target, k=1.5)
 
 class Archer(Hero):
     '''Лучник. Предпочитает дальний бой'''
 
     def attack(self, target: Character):
-        '''Стреляет в цель и наносит урон'''
-        target.take_damage(2 * DAMAGE)
-        print(f'Стрела лучника пронзила {target}')
+        '''Атакует цель выбранным оружием'''
+        print('Лучник атакует!')
+        self._strike(target)
 
     def make_sound(self):
         '''Лучник молчит, чтобы не выдать себя'''
