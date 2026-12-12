@@ -24,6 +24,9 @@ class Storage[T]():
         '''Выводит максимальную вместимость хранилища'''
         print(self._max_size)
 
+    def get_list_items(self):
+        return self._list_items
+
     def show_inventory(self): #TODO перереализовать после items
         '''Выводит все предметы хранилища, по одному на строку'''
         if not self._list_items:

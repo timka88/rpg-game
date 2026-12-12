@@ -64,10 +64,10 @@ class Hero(Character, ABC):
         except ValueError:
             print('некоректный ввод')
             raise ChoiceError
-        if not 0 <= num < len(self.inventory._list_items):
+        if not 0 <= num < len(self.inventory.get_list_items):
             print('нет предмета с таким номером')
             raise ChoiceError
-        armour = self.inventory._list_items[num]
+        armour = self.inventory.get_list_items[num]
         if not isinstance(armour, Armour) or not self.inventory.has_item(armour):
             raise ChoiceError
         self.armour = armour
@@ -86,10 +86,10 @@ class Hero(Character, ABC):
         except ValueError:
             print('некоректный ввод')
             raise ChoiceError
-        if not 0 <= num < len(self.inventory._list_items):
+        if not 0 <= num < len(self.inventory.get_list_items):
             print('нет предмета с таким номером')
             raise ChoiceError
-        weapon = self.inventory._list_items[num]
+        weapon = self.inventory.get_list_items[num]
         if not isinstance(weapon, Weapon) or not self.inventory.has_item(weapon):
             raise ChoiceError
         self.weapon = weapon
@@ -104,7 +104,7 @@ class Hero(Character, ABC):
     def _magic_k(self):
         '''Сумма magic_k всех магических предметов в инвентаре'''
         magic_k = 0
-        for item in self.inventory._list_items:
+        for item in self.inventory.get_list_items:
             if isinstance(item, MagicDamageItems):
                 magic_k += item.get_magic_k()
         return magic_k
@@ -116,7 +116,7 @@ class Hero(Character, ABC):
             raise ChoiceError
         weapon.attack(target, k, self._magic_k())
         if weapon.is_broken:
-            self.inventory.delete_items(self.inventory._list_items.index(weapon))
+            self.inventory.delete_items(self.inventory.get_list_items.index(weapon))
 
 
     def take_damage(self, amount_of_damage: float):
@@ -128,7 +128,7 @@ class Hero(Character, ABC):
         if armour is not None:
             amount_of_damage = armour.defend(amount_of_damage)
             if armour.is_broken:
-                self.inventory.delete_items(self.inventory._list_items.index(armour))
+                self.inventory.delete_items(self.inventory.get_list_items.index(armour))
 
         super().take_damage(amount_of_damage)
         if self._hp <= 0:
