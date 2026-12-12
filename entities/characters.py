@@ -56,20 +56,40 @@ class Hero(Character, ABC):
         self.armour = None
         self.weapon = None
 
-    def choose_armour(self, armour: Armour):
+    def choose_armour(self):
         '''Выбирает броню из инвентаря'''
+        self.inventory.show_inventory()
+        try:
+            num = int(input('Введите номер брони, которую вы хотите выбрать: '))
+        except ValueError:
+            print('некоректный ввод')
+            raise ChoiceError
+        if not 0 <= num < len(self.inventory._list_items):
+            print('нет предмета с таким номером')
+            raise ChoiceError
+        armour = self.inventory._list_items[num]
         if not isinstance(armour, Armour) or not self.inventory.has_item(armour):
             raise ChoiceError
         self.armour = armour
 
     def _active_armour(self):
-        '''Выбранная броня, если она в инвентаре и цела, иначе лучшая'''
+        '''Выбранная броня, если она в инвентаре и цела'''
         if self.inventory.has_item(self.armour) and not self.armour.is_broken:
             return self.armour
         return None
 
-    def choose_weapon(self, weapon: Weapon):
+    def choose_weapon(self):
         '''Выбирает оружие из инвентаря'''
+        self.inventory.show_inventory()
+        try:
+            num = int(input('Введите номер брони, которую вы хотите выбрать: '))
+        except ValueError:
+            print('некоректный ввод')
+            raise ChoiceError
+        if not 0 <= num < len(self.inventory._list_items):
+            print('нет предмета с таким номером')
+            raise ChoiceError
+        weapon = self.inventory._list_items[num]
         if not isinstance(weapon, Weapon) or not self.inventory.has_item(weapon):
             raise ChoiceError
         self.weapon = weapon
@@ -95,6 +115,9 @@ class Hero(Character, ABC):
         if weapon is None:
             raise ChoiceError
         weapon.attack(target, k, self._magic_k())
+        if weapon.is_broken:
+            self.inventory.delete_items(self.inventory._list_items.index(weapon))
+
 
     def take_damage(self, amount_of_damage: float):
         '''Получает урон (в том числе и через броню), если здоровье кончилось, выбрасывает LoseException'''
@@ -104,6 +127,8 @@ class Hero(Character, ABC):
         armour = self._active_armour()
         if armour is not None:
             amount_of_damage = armour.defend(amount_of_damage)
+            if armour.is_broken:
+                self.inventory.delete_items(self.inventory._list_items.index(armour))
 
         super().take_damage(amount_of_damage)
         if self._hp <= 0:

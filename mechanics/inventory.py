@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from core.exceptions import InventoryFullError
+import pandas as pd
 
 @dataclass
 class Storage[T]():
@@ -25,10 +26,19 @@ class Storage[T]():
 
     def show_inventory(self): #TODO перереализовать после items
         '''Выводит все предметы хранилища, по одному на строку'''
-        print('-------')
-        print(*self._list_items, sep='\n')
-        print('-------')
-    
+        if not self._list_items:
+            print('инвентарь пуст')
+            return
+        items = []
+        for item in self._list_items:
+            items.append({
+            'item': type(item).__name__,
+            'wear_lvl': getattr(item, 'wear_lvl', '-'),
+            'wear_lvl_max': getattr(item, 'wear_lvl_max', '-'),
+            'amount_of_damage': getattr(item, 'amount_of_damage', '-'),
+            'magic_k': getattr(item, 'magic_k', '-')
+            })
+        print(pd.DataFrame(items))
     def delete_items(self, num : int):
         '''Удаляет item из инвенторя, если он есть'''
         del_item = self._list_items.pop(num)
