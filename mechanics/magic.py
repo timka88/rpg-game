@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from entities.items import UnbreakableItem
+from entities.items import UnbreakableItem, BreakableItem, TargetError
 
 
 class MagicItems(UnbreakableItem, ABC):
@@ -65,3 +65,20 @@ class SpiritRock(MagicHealItems):
 
 class MagicSpecialItems(MagicItems, ABC):
     '''класс магических предметов, способствующие изменению уже существующих свойств'''
+    def __new__(cls, *args, **kwargs):
+        if cls is MagicHealItems:
+            raise TypeError("Нельзя создавать экземпляры абстрактного класса MagicHealItems")
+        return super().__new__(cls)
+
+    @abstractmethod
+    def super_heal(self, target : BreakableItem):
+        if isinstance(target, BreakableItem):
+            target.set_wear_lvl(float('inf'))
+        else:
+            raise TargetError
+    
+    def almost_super_heal(self, target : BreakableItem, amount):
+        if isinstance(target, BreakableItem):
+            target.set_wear_lvl(target.get_wear_lvl() * 1.5)
+        else:
+            raise TargetError

@@ -1,7 +1,8 @@
 # TODO : переопределить str
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from core.exceptions import NegativeValueError, NegativeWearLevelError, TargetError
+import math
+from core.exceptions import NegativeValueError, NegativeWearLevelError, TargetError, OverflowLimitError
 
 
 class Item(ABC): 
@@ -15,9 +16,13 @@ class BreakableItem(Item, ABC):
     '''базовый класс для предметов, которые могут изнашиваться'''
 
     def __init__(self, wear_lvl: float, wear_lvl_max: float):
-        self._wear_lvl = wear_lvl
         self.__wear_lvl_max = wear_lvl_max
+        if wear_lvl_max >= wear_lvl:
+            self._wear_lvl = wear_lvl
+        else:
+            raise OverflowLimitError
         self.__is_broken = False
+
 
     def __new__(cls, *args, **kwargs):
         if cls is BreakableItem:
@@ -51,6 +56,18 @@ class BreakableItem(Item, ABC):
         if new_wear_lvl == 0:
             self.__is_broken = True
 
+    def set_wear_lvl(self, n):
+        if not math.isinf(n) :
+            if self.wear_lvl + n <= self.__wear_lvl_max:
+                self.wear_lvl += n
+            else:
+                raise OverflowLimitError('сумма превышает допустимый максимум')
+        else:
+            self.wear_lvl += n
+    
+    def get_wear_lvl(self):
+        return self._wear_lvl
+            
 
 class UnbreakableItem(Item, ABC):
     '''абстркатный класс для предметов, которые не имеют износа'''
