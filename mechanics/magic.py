@@ -10,6 +10,13 @@ class MagicItems(UnbreakableItem, ABC):
             raise TypeError("Нельзя создавать экземпляры абстрактного класса MagicItems")
         return super().__new__(cls)
 
+    def __init__(self, magic_k: float):
+        self.magic_k = magic_k
+
+    def get_magic_k(self):
+        '''коэффициент магии (0 — не влияет)'''
+        return self.magic_k
+
 
 class MagicDamageItems(MagicItems, ABC):
     '''абстрактный класс для магических предметов, влияющих на любой урон персонажа'''
@@ -18,14 +25,6 @@ class MagicDamageItems(MagicItems, ABC):
         if cls is MagicDamageItems:
             raise TypeError("Нельзя создавать экземпляры абстрактного класса MagicDamageItems")
         return super().__new__(cls)
-
-    def __init__(self, magic_k: float):
-        self.magic_k = magic_k
-
-    def get_magic_k(self):
-        '''коэффициент бафа (0 — не влияет)'''
-        return self.magic_k
-
 
 class StrengthRing(MagicDamageItems):
     '''кольцо силы: +20% к любому урону'''
@@ -42,7 +41,26 @@ class CursedAmulet(MagicDamageItems):
 
 
 class MagicHealItems(MagicItems, ABC):
-    '''класс магических предметов, способствующие хиллу'''
+    '''абстрактный класс для магических предметов, влияющих на лечение персонажа'''
+
+    def __new__(cls, *args, **kwargs):
+        if cls is MagicHealItems:
+            raise TypeError("Нельзя создавать экземпляры абстрактного класса MagicHealItems")
+        return super().__new__(cls)
+
+
+class Amulet(MagicHealItems):
+    '''амулет: +20% к лечению'''
+
+    def __init__(self, magic_k: float = 0.2):
+        super().__init__(magic_k)
+
+
+class SpiritRock(MagicHealItems):
+    '''камень духа: лечение вдвое сильнее (+100%)'''
+
+    def __init__(self, magic_k: float = 1):
+        super().__init__(magic_k)
 
 
 class MagicSpecialItems(MagicItems, ABC):

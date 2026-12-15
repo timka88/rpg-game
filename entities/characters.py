@@ -4,7 +4,7 @@ from abc import (ABC, abstractmethod)
 from core.exceptions import (LoseException, TargetError, NegativeValueError, OverflowLimitError, ChoiceError)
 from mechanics.inventory import Storage
 from entities.items import Armour, Weapon
-from mechanics.magic import MagicDamageItems
+from mechanics.magic import MagicDamageItems, MagicHealItems
 
 DAMAGE = 0
 
@@ -64,10 +64,10 @@ class Hero(Character, ABC):
         except ValueError:
             print('некоректный ввод')
             raise ChoiceError
-        if not 0 <= num < len(self.inventory.get_list_items):
+        if not 0 <= num < len(self.inventory.get_list_items()):
             print('нет предмета с таким номером')
             raise ChoiceError
-        armour = self.inventory.get_list_items[num]
+        armour = self.inventory.get_list_items()[num]
         if not isinstance(armour, Armour) or not self.inventory.has_item(armour):
             raise ChoiceError
         self.armour = armour
@@ -86,10 +86,10 @@ class Hero(Character, ABC):
         except ValueError:
             print('некоректный ввод')
             raise ChoiceError
-        if not 0 <= num < len(self.inventory.get_list_items):
+        if not 0 <= num < len(self.inventory.get_list_items()):
             print('нет предмета с таким номером')
             raise ChoiceError
-        weapon = self.inventory.get_list_items[num]
+        weapon = self.inventory.get_list_items()[num]
         if not isinstance(weapon, Weapon) or not self.inventory.has_item(weapon):
             raise ChoiceError
         self.weapon = weapon
@@ -101,22 +101,36 @@ class Hero(Character, ABC):
             return weapon
         return None
 
-    def _magic_k(self):
-        '''Сумма magic_k всех магических предметов в инвентаре'''
-        magic_k = 0
-        for item in self.inventory.get_list_items:
+    def _magic_dam_k(self):
+        '''Сумма magic_k всех магических предметов урона в инвентаре'''
+        magic_dam_k = 0
+        for item in self.inventory.get_list_items():
             if isinstance(item, MagicDamageItems):
-                magic_k += item.get_magic_k()
-        return magic_k
+                magic_dam_k += item.get_magic_k()
+        return magic_dam_k
+
+    def _magic_heal_k(self):
+        '''Сумма magic_k всех магических предметов лечения в инвентаре'''
+        magic_heal_k = 0
+        for item in self.inventory.get_list_items():
+            if isinstance(item, MagicHealItems):
+                magic_heal_k += item.get_magic_k()
+        return magic_heal_k
+
+    def heal(self, amount: float):
+        '''Лечится на amount с учётом лечебной магии; если проклятия перевесили — не лечится'''
+        if amount < 0:
+            raise NegativeValueError
+        super().heal(max(amount * (1 + self._magic_heal_k()), 0))
 
     def _strike(self, target: Character, k: float = 1):
         '''Бьёт цель активным оружием с учётом магии; без оружия — ChoiceError'''
         weapon = self._active_weapon()
         if weapon is None:
             raise ChoiceError
-        weapon.attack(target, k, self._magic_k())
+        weapon.attack(target, k, self._magic_dam_k())
         if weapon.is_broken:
-            self.inventory.delete_items(self.inventory.get_list_items.index(weapon))
+            self.inventory.delete_items(self.inventory.get_list_items().index(weapon))
 
 
     def take_damage(self, amount_of_damage: float):
@@ -128,7 +142,7 @@ class Hero(Character, ABC):
         if armour is not None:
             amount_of_damage = armour.defend(amount_of_damage)
             if armour.is_broken:
-                self.inventory.delete_items(self.inventory.get_list_items.index(armour))
+                self.inventory.delete_items(self.inventory.get_list_items().index(armour))
 
         super().take_damage(amount_of_damage)
         if self._hp <= 0:
